@@ -105,3 +105,48 @@ Use the `next/image` component (`<Image />`).
 Debouncing is a programming practice used to ensure that time-consuming tasks do not fire so often. It limits the rate at which a function can fire.
 - **Use Case:** A search bar input. Instead of firing an API request on every keystroke, wait until the user has stopped typing for a certain delay (e.g., 300ms) before making the request.
 - **Relevance:** The project has a search feature (`SearchProvider`). Implementing debounce on the search input would improve performance.
+
+---
+
+## 5. Advanced Next.js & Project Patterns
+
+### Q14: How do API Routes work in the App Router (Route Handlers)?
+**Answer:**
+In the App Router, API endpoints are defined in `route.js` files inside the `app` directory.
+- **Methods:** You export async functions named after HTTP verbs: `GET`, `POST`, `PUT`, `DELETE`, etc.
+- **Response:** You return a `NextResponse` object (standard Web Response API).
+- **Accessing Data:**
+    - `req.json()`: To read the JSON body (for POST/PUT).
+    - `req.nextUrl.searchParams` or `new URL(req.url).searchParams`: To read query parameters.
+- **Example in Project:** `app/api/news/route.js` exports a `GET` function that reads `search`, `page`, and `limit` from query parameters, connects to the database, and returns a JSON response.
+
+### Q15: What is the difference between fetching data in `useEffect` (Client) vs Server Components?
+**Answer:**
+- **Client-Side Fetching (`useEffect`):** The page loads first (showing a loading state), then the browser fetches data from an API. Good for SEO-unimportant, highly interactive, or user-specific data behind a login.
+    - *Pros:* Immediate initial paint, user-specific caching.
+    - *Cons:* "Layout shift" or loading spinners, slower Time to Interactive, requires an API route.
+    - *Project Usage:* `app/feed/page.js` uses this pattern (`useEffect` -> `fetch('/api/feed')`) because the feed is personalized to the logged-in user.
+- **Server-Side Fetching (RSC):** The server fetches data *before* sending HTML to the browser.
+    - *Pros:* Better SEO, faster First Contentful Paint (FCP), no client-side waterfalls, direct DB access (no API route needed).
+    - *Cons:* Page transition might feel slower if data is slow (unless streaming is used).
+
+### Q16: What are Dynamic Routes and "Catch-all" Segments?
+**Answer:**
+- **Dynamic Routes (`[slug]`):** Match a specific segment. E.g., `app/blog/[slug]/page.js` matches `/blog/hello-world`.
+- **Catch-all Segments (`[...slug]`):** Match one or more segments. E.g., `app/shop/[...slug]/page.js` matches `/shop/clothes`, `/shop/clothes/tops`, etc.
+- **Optional Catch-all (`[[...slug]]`):** Also matches the base route (without the parameter).
+- **Example in Project:** `app/api/auth/[...nextauth]/route.js` uses a catch-all route to handle all NextAuth.js authentication endpoints (signin, signout, callback, etc.) under `/api/auth/`.
+
+### Q17: How is Authentication state managed in the client?
+**Answer:**
+The project uses `NextAuth.js`.
+- **`SessionProvider`:** Wraps the app in `app/providers.js` to provide session context.
+- **`useSession` Hook:** Used in client components to access the logged-in user's data (`data.user`) and authentication status (`status`: "loading", "authenticated", "unauthenticated").
+- **Example in Project:** In `app/subscribe/page.js`, the component checks `status === "authenticated"` before fetching user-specific subscriptions.
+
+### Q18: How are Custom Fonts optimized in Next.js?
+**Answer:**
+Next.js uses `next/font` to automatically optimize fonts (including custom fonts and Google Fonts) and remove external network requests for improved privacy and performance.
+- **Self-hosted Fonts:** `localFont` is used to load font files stored locally.
+- **Variable Fonts:** Allow using a single file for multiple weights/styles.
+- **Example in Project:** `app/layout.js` uses `localFont` to load `GeistVF.woff` and `GeistMonoVF.woff`, injecting them as CSS variables (`--font-geist-sans`) into the `<body>`.
